@@ -182,8 +182,10 @@ segmentMetaDataArray=[segmentMetaDataArray,slTriggerMetaData];
 %%
 % 5. Deactivate 
 %%
-startTime=(timeInActivationBath+15*s2ms);
-assert(startTime>programMetaData.nextStartTime);
+startTime=(timeInActivationBath+auroraConfig.bath.minimumActivationDuration);
+if(startTime>programMetaData.nextStartTime)
+   programMetaData.nextStartTime=startTime;
+end
  
 [programMetaData, deActMetaData] = ...
     writeDeactivationBlock600AUpd(fid, startTime, auroraConfig, programMetaData);

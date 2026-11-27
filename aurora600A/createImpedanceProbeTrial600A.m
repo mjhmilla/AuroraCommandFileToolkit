@@ -155,7 +155,7 @@ for idxSine=1:1:length(sinProbeSeries.frequencyHz)
 
     if(idxSine==1)
       startTime = programMetaData.nextStartTime  ...
-                  +(2*auroraConfig.bath.minimumActivationDuration);
+                  +(auroraConfig.bath.minimumActivationDuration);
     else
       startTime = programMetaData.nextStartTime + time500ms;
     end

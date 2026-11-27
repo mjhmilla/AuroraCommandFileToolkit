@@ -9,6 +9,7 @@ function indexEnd = ...
                       sinProbeSeries,...
                       sinCalibrationSeries,...
                       writeProtocolHeader,...
+                      appendToFolderName,...
                       projectFolders,...
                       auroraConfigWaveSet,...
                       auroraConfigLowRes,...
@@ -56,7 +57,7 @@ assert(~isempty(seriesName),...
     'Error: series name must have a meaningful keyword in it');
 
 nameMod='';
-nameAppend = ['_',seriesName,'_impedance_cal'];
+nameAppend = ['_',seriesName,'_impedance_stochastic_sine',appendToFolderName];
 
 [codeDir, codeProtocolDir, codeWavesDir, codeLabelDir,dateId] = ...
     getTrialDirectories600A(projectFolders,nameAppend,settingsExperiment);
@@ -169,16 +170,23 @@ end
 zTrialSettingsDefault.Larb.id = nan;
 zTrialSettingsDefault.Larb.writeFile=0;
 
-stepSeries.steps  = [-0.12,0.12,0.12,-0.12];
+stepSeries.steps  = [-0.0012,0.0012,0.0012,-0.0012];
 stepSeries.isRelative=1;
 
 
 for idxZ = 1:1:length(settingsImpedance.isometricNormLengths)
 
+
+
   for idxT=1:1:2
     zTrialSettings=zTrialSettingsDefault;
 
-
+    isAtOptimalLength=0;
+    if(abs(settingsImpedance.isometricNormLengths(idxZ)-1)<1e-6)
+      zTrialSettings.applyStepChanges=1;
+    else
+      zTrialSettings.applyStepChanges=0;
+    end
 
     switch idxT
       case 1
@@ -187,8 +195,6 @@ for idxZ = 1:1:length(settingsImpedance.isometricNormLengths)
         zTrialSettings.target.bathNumber = auroraConfigWaveSet.bath.passive;
         zTrialSettings.start.length = 1.0;
         zTrialSettings.target.length= settingsImpedance.isometricNormLengths(idxZ);
-        zTrialSettings.activationScaling = ...
-          settingsImpedance.isometricActivationDurationMultiple(idxZ);
 
         zTrialSettings.Larb.id=1;
         zTrialSettings.Larb.writeFile = 1;
@@ -205,8 +211,7 @@ for idxZ = 1:1:length(settingsImpedance.isometricNormLengths)
         zTrialSettings.target.bathNumber = auroraConfigWaveSet.bath.active;
         zTrialSettings.start.length = 1.0;
         zTrialSettings.target.length= settingsImpedance.isometricNormLengths(idxZ);
-        zTrialSettings.activationScaling = ...
-          settingsImpedance.isometricActivationDurationMultiple(idxZ);
+
   
         zTrialSettings.Larb.id=1;
         zTrialSettings.Larb.writeFile = 1;

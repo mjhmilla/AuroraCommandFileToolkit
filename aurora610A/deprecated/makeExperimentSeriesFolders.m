@@ -16,12 +16,12 @@ if(length(dStr)<2)
 end
 dateId = [yStr,mStr,dStr];
 
-dateDir         = fullfile(projectFolders.output_code,[dateId,'_610A']); 
-codeDir         = fullfile(projectFolders.output_code,[dateId,'_610A'],seriesName);
-codeLabelDir    = fullfile(projectFolders.output_code,[dateId,'_610A'],seriesName,'segmentLabels');
+dateDir         = fullfile(projectFolders output610A_code,[dateId,'_610A']); 
+codeDir         = fullfile(projectFolders output610A_code,[dateId,'_610A'],seriesName);
+codeLabelDir    = fullfile(projectFolders output610A_code,[dateId,'_610A'],seriesName,'segmentLabels');
 
 
-fileFolderList=dir(projectFolders.output_code);
+fileFolderList=dir(projectFolders output610A_code);
 
 dateDirExists=0;
 for i=1:1:length(fileFolderList)

@@ -50,9 +50,14 @@ projectFolders.experiments  = ...
 projectFolders.postprocessing  ...
                 = fullfile(rootProjectDirectoryFullPath,'postprocessing' );  
 
-projectFolders.output_plots     = fullfile(projectFolders.output,'plots');
-projectFolders.output_structs   = fullfile(projectFolders.output,'structs');
-projectFolders.output_tables    = fullfile(projectFolders.output,'tables');
-projectFolders.output_code      = fullfile(projectFolders.output,'code');
+projectFolders.output600A_plots     = fullfile(projectFolders.output,'plots','600A');
+projectFolders.output600A_structs   = fullfile(projectFolders.output,'structs','600A');
+projectFolders.output600A_tables    = fullfile(projectFolders.output,'tables','600A');
+projectFolders.output600A_code      = fullfile(projectFolders.output,'code','600A');
+
+projectFolders.output610A_plots     = fullfile(projectFolders.output,'plots','610A');
+projectFolders.output610A_structs   = fullfile(projectFolders.output,'structs','610A');
+projectFolders.output610A_tables    = fullfile(projectFolders.output,'tables','610A');
+projectFolders.output610A_code      = fullfile(projectFolders.output,'code','610A');
 
 

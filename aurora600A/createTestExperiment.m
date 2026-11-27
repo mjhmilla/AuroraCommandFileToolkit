@@ -4,7 +4,7 @@ function [endTime,lineCount] = createTestExperiment(auroraConfig, projectFolders
 s2ms = 1000;
 timeToActivate = 20*s2ms;
 
-fid = fopen(fullfile(projectFolders.output_code,'test.pro'),'w');
+fid = fopen(fullfile(projectFolders.output600A_code,'test.pro'),'w');
 
 lineCount=0;
 [startTime,lineCount] = writePreamble600A(fid,lineCount,auroraConfig);

@@ -31,7 +31,7 @@ addpath(projectFolders.signals);
 % Configurations for often used functions
 %
 
-dateIdOverride                  = [];
+dateIdOverride                  = ['20261202'];
 
 verbose     = 1;
 
@@ -197,7 +197,7 @@ end
 % Plot Configuration
 %%
 
-plotDir         = fullfile(projectFolders.output_plots,[dateId,'_610A']); 
+plotDir         = fullfile(projectFolders.output610A_plots,[dateId,'_610A']); 
 if(~exist(plotDir,'dir'))
   mkdir(plotDir);
 end
@@ -344,10 +344,10 @@ if(flag_generateRandomSignal==1)
       assignin('base',preconditioningWaveNewName,preconditioningWave);
 
 
-      save(fullfile(projectFolders.output_structs,...
+      save(fullfile(projectFolders.output610A_structs,...
            [stochasticWaveNewName,'.mat']),...
            stochasticWaveNewName,'-mat');        
-      save(fullfile(projectFolders.output_structs,...
+      save(fullfile(projectFolders.output610A_structs,...
            [preconditioningWaveNewName,'.mat']),...
            preconditioningWaveNewName,'-mat');         
 
@@ -359,9 +359,9 @@ else
     waveName = waveConfig(idxWave).name;
     waveNameLC = lower(waveName);
 
-    load(fullfile(projectFolders.output_structs,...
+    load(fullfile(projectFolders.output610A_structs,...
       sprintf('%sStochasticWave.mat',waveNameLC)));
-    load(fullfile(projectFolders.output_structs,...
+    load(fullfile(projectFolders.output610A_structs,...
       sprintf('%sPreconditioningWave.mat',waveNameLC)));
     
   end
@@ -492,7 +492,7 @@ timeSeriesDataFolderName = 'timeSeriesData';
 timeSeriesImagesFolderName = 'timeSeriesImages';
 
 
-codeDir         = fullfile(projectFolders.output_code,[dateId,'_610A']); 
+codeDir         = fullfile(projectFolders.output610A_code,[dateId,'_610A']); 
 if(~exist(codeDir,'dir'))
   mkdir(codeDir);
 end

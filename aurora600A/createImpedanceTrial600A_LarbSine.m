@@ -354,12 +354,15 @@ end
     %Wait at least 2 x minimalActivationDuration just to be sure that the
     %force has stablized
 
-    assert(zTrialSettings.activationScaling>=1,...
-      'Error: aTrialSettings.activationScaling should be at least 1.');
+    %assert(zTrialSettings.activationScaling>=1,...
+    %  'Error: aTrialSettings.activationScaling should be at least 1.');
 
     programMetaData.nextStartTime= programMetaData.nextStartTime...
-       + ((2*auroraConfig.bath.minimumActivationDuration) ...
-            *zTrialSettings.activationScaling);
+       + (auroraConfig.bath.minimumActivationDuration);
+    
+    %programMetaData.nextStartTime= programMetaData.nextStartTime...
+    %   + ((2*auroraConfig.bath.minimumActivationDuration) ...
+    %        *zTrialSettings.activationScaling);
 
   end
 
