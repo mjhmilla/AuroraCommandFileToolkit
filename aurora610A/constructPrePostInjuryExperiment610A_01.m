@@ -103,21 +103,110 @@ end
 % Create the files
 %%
 
-mdFieldNames          = getMetaDataFieldNames610A(auroraConfig.default);
-timeFieldName         = mdFieldNames.time;
-cyclesFieldName       = mdFieldNames.cycles;
-frequencyFieldName    = mdFieldNames.frequency;
-amplitudeFieldName    = mdFieldNames.amplitude; 
-lengthFieldName       = mdFieldNames.length;
+%mdFieldNames          = getMetaDataFieldNames610A(auroraConfig.default);
+%timeFieldName         = mdFieldNames.time;
+%cyclesFieldName       = mdFieldNames.cycles;
+%frequencyFieldName    = mdFieldNames.frequency;
+%amplitudeFieldName    = mdFieldNames.amplitude; 
+%lengthFieldName       = mdFieldNames.length;
 
-initialDelayFieldName = mdFieldNames.initialDelay;
-pulseWidthFieldName   = mdFieldNames.pulseWidth;
+%initialDelayFieldName = mdFieldNames.initialDelay;
+%pulseWidthFieldName   = mdFieldNames.pulseWidth;
 
 
-flag_printMetaDataToFile = 1;
-sequenceTrialCount = 0;
+flag_printMetaDataToFile  = 1;
+sequenceTrialCount        = 0;
+startEndLength            = 0;
 
-startEndLength=0;
+%%
+% Set up the sequency meta data structs
+%%
+jsonSequenceSeriesMetaData.sequence_file = [];
+jsonSequenceSeriesMetaData.meta_data = sequenceMetaDataFiles;
+jsonSequenceSeriesMetaData.protocols = sequenceProtocolFiles;
+jsonSequenceSeriesMetaData.data      = sequenceDataFiles;
+
+jsonSequenceMetaData.experiment.comment = "";
+jsonSequenceMetaData.experiment.manually_measured_temperature_C ...
+  = nan;
+  jsonSequenceMetaData.experiment.expected_temperature_C ...
+  = expConfig.muscle.temperatureC;
+jsonSequenceMetaData.sequence = jsonSequenceSeriesMetaData;
+
+%%
+% Probe trial
+%%
+seriesName = sequenceIdStr;
+typeName = 'probe';
+
+lengthChange = expConfig.probe.passiveLength;        
+trialFileNameNoExt  = ...
+  getTrialName(seriesName,sequenceTrialCount,typeName,lengthChange,...
+               auroraConfig.default.defaultLengthUnit, dateId,'');
+
+sequenceMetaDataFiles.files  = ...
+  [sequenceMetaDataFiles.files,{[trialFileNameNoExt,'.json']}];
+sequenceProtocolFiles.files  = ...
+  [sequenceProtocolFiles.files,{[trialFileNameNoExt,'.dpf']}];
+sequenceDataFiles.files      = ...
+  [sequenceDataFiles.files,{[trialFileNameNoExt,'.ddf']}];
+sequenceDataFiles.sha256 = ...
+  [sequenceDataFiles.sha256,{''}];
+
+success = createActivePassiveProbeTrial610A_01(...
+                          startEndLength,...
+                          trialFileNameNoExt,...                                     
+                          auroraConfig.default,...
+                          expConfig,...
+                          expFoldersUpd,...
+                          flag_isASequence);  
+trialId=trialId+1;
+
+%%
+% Recovery trial
+%%
+sequenceTrialCount = sequenceTrialCount+1;
+
+seriesName = sequenceIdStr;
+typeName = 'rampRecovery';
+
+lengthChange =  0;
+
+trialFileNameNoExt  = ...
+getTrialName(seriesName,sequenceTrialCount,typeName,lengthChange,...
+             auroraConfig.default.defaultLengthUnit, dateId,'');  
+
+%
+% Populate the sequence meta data
+%
+sequenceMetaDataFiles.files  = ...
+[sequenceMetaDataFiles.files,{[trialFileNameNoExt,'.json']}];
+sequenceProtocolFiles.files  = ...
+[sequenceProtocolFiles.files,{[trialFileNameNoExt,'.dpf']}];
+sequenceDataFiles.files      = ...
+[sequenceDataFiles.files,{[trialFileNameNoExt,'.ddf']}];
+sequenceDataFiles.sha256 = ...
+[sequenceDataFiles.sha256,{''}];
+
+%
+% Ramp Recovery sine wave
+%
+expConfigRecoveryTrial=[];
+expConfigRecoveryTrial=expConfig.recovery;
+expConfigRecoveryTrial.muscle=expConfig.muscle;
+expConfigRecoveryTrial.positioning=expConfig.positioning;
+expConfigRecoveryTrial.timing=expConfig.timing;
+
+flag_isASequence=1;
+success = createRecoveryTrial610A_01(...
+                    startEndLength,...
+                    trialFileNameNoExt,...                                     
+                    auroraConfig.recovery,...
+                    expConfigRecoveryTrial,...
+                    expFoldersUpd,...
+                    flag_isASequence);  
+trialId=trialId + 1;
+
 
 %%
 % Passive ramp trials
@@ -221,12 +310,6 @@ for idxPI = 1:1:length(expConfig.passive.impedance.length)
 
 
   flag_isASequence=1;
-  
-  expConfigRecoveryTrial=[];
-  expConfigRecoveryTrial=expConfig.recovery;
-  expConfigRecoveryTrial.muscle=expConfig.muscle;
-  expConfigRecoveryTrial.positioning=expConfig.positioning;
-  expConfigRecoveryTrial.timing=expConfig.timing;
 
   success = createRecoveryTrial610A_01(...
                       startEndLength,...
@@ -320,8 +403,6 @@ sequenceDataFiles.sha256 = ...
 
 flag_isASequence=1;
 
-
-
 success = createRecoveryTrial610A_01(...
                     startEndLength,...
                     trialFileNameNoExt,...                                     
@@ -404,7 +485,74 @@ success = createIsometricImpedanceTrial610A_01(...
                     flag_isASequence);
 
 
+%%
+% Recovery trial
+%%
 
+sequenceTrialCount = sequenceTrialCount+1;
+seriesName = sequenceIdStr;
+typeName = 'rampRecovery';
+
+lengthChange =  0;
+
+trialFileNameNoExt  = ...
+  getTrialName(seriesName,sequenceTrialCount,typeName,lengthChange,...
+               auroraConfig.default.defaultLengthUnit, dateId,'');  
+
+sequenceMetaDataFiles.files  = ...
+[sequenceMetaDataFiles.files,{[trialFileNameNoExt,'.json']}];
+sequenceProtocolFiles.files  = ...
+[sequenceProtocolFiles.files,{[trialFileNameNoExt,'.dpf']}];
+sequenceDataFiles.files      = ...
+[sequenceDataFiles.files,{[trialFileNameNoExt,'.ddf']}];
+sequenceDataFiles.sha256 = ...
+[sequenceDataFiles.sha256,{''}];
+
+flag_isASequence=1;
+
+success = createRecoveryTrial610A_01(...
+                    startEndLength,...
+                    trialFileNameNoExt,...                                     
+                    auroraConfig.recovery,...
+                    expConfigRecoveryTrial,...
+                    expFoldersUpd,...
+                    flag_isASequence);  
+trialId=trialId + 1;
+
+%%
+% Probe trial
+%%
+seriesName = sequenceIdStr;
+typeName = 'probe';
+
+lengthChange = expConfig.probe.passiveLength;        
+trialFileNameNoExt  = ...
+  getTrialName(seriesName,sequenceTrialCount,typeName,lengthChange,...
+               auroraConfig.default.defaultLengthUnit, dateId,'');
+
+sequenceMetaDataFiles.files  = ...
+  [sequenceMetaDataFiles.files,{[trialFileNameNoExt,'.json']}];
+sequenceProtocolFiles.files  = ...
+  [sequenceProtocolFiles.files,{[trialFileNameNoExt,'.dpf']}];
+sequenceDataFiles.files      = ...
+  [sequenceDataFiles.files,{[trialFileNameNoExt,'.ddf']}];
+sequenceDataFiles.sha256 = ...
+  [sequenceDataFiles.sha256,{''}];
+
+success = createActivePassiveProbeTrial610A_01(...
+                          startEndLength,...
+                          trialFileNameNoExt,...                                     
+                          auroraConfig.default,...
+                          expConfig,...
+                          expFoldersUpd,...
+                          flag_isASequence);  
+trialId=trialId+1;
+
+
+
+%%
+% Ramp: active shortening and lengthening
+%%
 for idxRamp = 1:1:size(expConfig.activeRamp.lengths,2)
 
   for idxActive=1:1:2
@@ -496,6 +644,10 @@ for idxRamp = 1:1:size(expConfig.activeRamp.lengths,2)
       duration  = round(duration*auroraConfig.default.analogToDigitalSampleRateHz)...
                       /auroraConfig.default.analogToDigitalSampleRateHz;
       
+      if(abs(duration+0.1140)<1e-3)
+        here=1;
+      end
+
       expConfigRampTrial = [];
       expConfigRampTrial.tetanus = expConfig.tetanus;
       expConfigRampTrial.timing  = expConfig.timing;
@@ -556,13 +708,7 @@ for idxIso = 1:1:length(expConfig.isometric.lengths)
   %
   % Ramp Recovery sine wave
   %
-  lengthRampOptions = ...
-  getCommandFunctionOptions610A('Ramp','Length Out',auroraConfig.default); 
-   
-  lengthRampOptions(1).value = lengthChange;
-  lengthRampOptions(2).value = 1;
-  
-  
+
   flag_isASequence=1;
   success = createRecoveryTrial610A_01(...
                       startEndLength,...
@@ -621,13 +767,12 @@ for idxIso = 1:1:length(expConfig.isometric.lengths)
 end
 
 %%
-% Ramp recovery to nominal length
+% Recovery trial
 %%
 sequenceTrialCount = sequenceTrialCount+1;
 
 seriesName = sequenceIdStr;
 typeName = 'rampRecovery';
-
 
 lengthChange =  0;
 
@@ -662,17 +807,79 @@ success = createRecoveryTrial610A_01(...
 trialId=trialId + 1;
 
 %%
+% Probe trial
+%%
+seriesName = sequenceIdStr;
+typeName = 'probe';
+
+lengthChange = expConfig.probe.passiveLength;        
+trialFileNameNoExt  = ...
+  getTrialName(seriesName,sequenceTrialCount,typeName,lengthChange,...
+               auroraConfig.default.defaultLengthUnit, dateId,'');
+
+sequenceMetaDataFiles.files  = ...
+  [sequenceMetaDataFiles.files,{[trialFileNameNoExt,'.json']}];
+sequenceProtocolFiles.files  = ...
+  [sequenceProtocolFiles.files,{[trialFileNameNoExt,'.dpf']}];
+sequenceDataFiles.files      = ...
+  [sequenceDataFiles.files,{[trialFileNameNoExt,'.ddf']}];
+sequenceDataFiles.sha256 = ...
+  [sequenceDataFiles.sha256,{''}];
+
+success = createActivePassiveProbeTrial610A_01(...
+                          startEndLength,...
+                          trialFileNameNoExt,...                                     
+                          auroraConfig.default,...
+                          expConfig,...
+                          expFoldersUpd,...
+                          flag_isASequence);  
+trialId=trialId+1;
+
+%%
+% Recovery trial
+%%
+sequenceTrialCount = sequenceTrialCount+1;
+
+seriesName = sequenceIdStr;
+typeName = 'rampRecovery';
+
+lengthChange =  0;
+
+trialFileNameNoExt  = ...
+getTrialName(seriesName,sequenceTrialCount,typeName,lengthChange,...
+             auroraConfig.default.defaultLengthUnit, dateId,'');  
+
+%
+% Populate the sequence meta data
+%
+sequenceMetaDataFiles.files  = ...
+[sequenceMetaDataFiles.files,{[trialFileNameNoExt,'.json']}];
+sequenceProtocolFiles.files  = ...
+[sequenceProtocolFiles.files,{[trialFileNameNoExt,'.dpf']}];
+sequenceDataFiles.files      = ...
+[sequenceDataFiles.files,{[trialFileNameNoExt,'.ddf']}];
+sequenceDataFiles.sha256 = ...
+[sequenceDataFiles.sha256,{''}];
+
+%
+% Ramp Recovery sine wave
+%
+
+flag_isASequence=1;
+success = createRecoveryTrial610A_01(...
+                    startEndLength,...
+                    trialFileNameNoExt,...                                     
+                    auroraConfig.recovery,...
+                    expConfigRecoveryTrial,...
+                    expFoldersUpd,...
+                    flag_isASequence);  
+trialId=trialId + 1;
+
+
+%%
 % Write meta data
 %%
-jsonSequenceSeriesMetaData.sequence_file = [];
-jsonSequenceSeriesMetaData.meta_data = sequenceMetaDataFiles;
-jsonSequenceSeriesMetaData.protocols = sequenceProtocolFiles;
-jsonSequenceSeriesMetaData.data      = sequenceDataFiles;
 
-jsonSequenceMetaData.experiment.comment = "";
-jsonSequenceMetaData.experiment.manually_measured_temperature_C ...
-  = expConfig.muscle.temperatureC;
-jsonSequenceMetaData.sequence = jsonSequenceSeriesMetaData;
 
 
 trialFileNameNoExt  = getTrialName(sequenceIdStr,[],sequenceName,[],...

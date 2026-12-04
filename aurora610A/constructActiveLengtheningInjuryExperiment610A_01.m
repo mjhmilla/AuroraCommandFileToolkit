@@ -104,6 +104,23 @@ expConfigRecoveryTrial.muscle=expConfig.muscle;
 expConfigRecoveryTrial.positioning=expConfig.positioning;
 expConfigRecoveryTrial.timing=expConfig.timing;
 
+
+%%
+% Set up the sequency meta data structs
+%%
+
+jsonSequenceSeriesMetaData.sequence_file = [];
+jsonSequenceSeriesMetaData.meta_data = sequenceMetaDataFiles;
+jsonSequenceSeriesMetaData.protocols = sequenceProtocolFiles;
+jsonSequenceSeriesMetaData.data      = sequenceDataFiles;
+
+jsonSequenceMetaData.experiment.comment = "";
+jsonSequenceMetaData.experiment.manually_measured_temperature_C ...
+  = nan;
+jsonSequenceMetaData.experiment.expected_temperature_C ...
+  = expConfig.muscle.temperatureC;  
+jsonSequenceMetaData.sequence = jsonSequenceSeriesMetaData;
+
 %%
 % Create the files
 %%
@@ -268,15 +285,6 @@ success = createActivePassiveProbeTrial610A(...
 %
 % Write meta data
 %
-jsonSequenceSeriesMetaData.sequence_file = [];
-jsonSequenceSeriesMetaData.meta_data = sequenceMetaDataFiles;
-jsonSequenceSeriesMetaData.protocols = sequenceProtocolFiles;
-jsonSequenceSeriesMetaData.data      = sequenceDataFiles;
-
-jsonSequenceMetaData.experiment.comment = "";
-jsonSequenceMetaData.experiment.manually_measured_temperature_C ...
-  = expConfig.muscle.temperatureC;
-jsonSequenceMetaData.sequence = jsonSequenceSeriesMetaData;
 
 
 trialFileNameNoExt  = getTrialName(sequenceIdStr,[],sequenceName,[],...

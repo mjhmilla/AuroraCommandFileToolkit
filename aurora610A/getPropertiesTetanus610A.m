@@ -10,12 +10,24 @@ switch configMuscle.name
     refData.pulseFrequencyHz        = [  70,   300    ];  %From our exp: 20260519
     refData.pulseWidthMs            = [   5,     0.4  ];  %Our settings
 
-    %From our exp: 20260519
-    %The 0-97.5% rise time increases with each subsequent activation. 
-    %The value below will reach 97.5% of the maximum value for the first
-    %20 stimulations, without exceeding 100% and reaching the decline on
-    %any trial     
-    refData.riseTimeS               = [   0.401, 0.087];  
+    %From our experiments
+    % 20260326 at 22'C
+    % 20260519 at 34'C
+    %
+    % In these experiments the muscle was repeatedly stimulated with a 
+    % maximum tetanus (using the stimulation parameters above). Below
+    % are the maximum times required to reach a 70%, 80%, 90%, 95%, 97.5%
+    % and 100% contractions
+    %
+    refData.riseTimeS = [0.70, 0.092 ,0.032;...
+                         0.80, 0.126, 0.041;...
+                         0.90, 0.183, 0.058;...
+                         0.95, 0.280, 0.075;...
+                         0.975,0.401, 0.087;...
+                         1.00, 0.886, 0.120];
+
+    %refData.riseTimeS               = [   0.401, 0.087];  
+
 
     [tempError,idxMin] = min(abs(refData.temperatureC-configMuscle.temperatureC));
 
@@ -31,11 +43,20 @@ switch configMuscle.name
                                               configMuscle.temperatureC,...
                                               'linear','extrap');
    
+    idx95=4;
     configTetanus.timeToReachMaxActivation = ...
         interp1(refData.temperatureC,...
-                refData.riseTimeS,...
+                [refData.riseTimeS(idx95,2),refData.riseTimeS(idx95,3)],...
                 configMuscle.temperatureC,...
                 'linear','extrap');
+   
+    idx80=2;
+    configTetanus.timeToReach80PercentMaxActivation = ...
+        interp1(refData.temperatureC,...
+                [refData.riseTimeS(idx80,2),refData.riseTimeS(idx80,3)],...
+                configMuscle.temperatureC,...
+                'linear','extrap');
+
 
     configTetanus.durationExtension        = 0.1;
     %2026/07/27

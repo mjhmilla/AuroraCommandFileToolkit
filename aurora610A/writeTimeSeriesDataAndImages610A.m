@@ -67,10 +67,13 @@ subplot('Position',reshape(subplotPanel(1,1,:),1,4));
   yyaxis left;
   plot(dataSeries(:,1),dataSeries(:,2),'LineWidth',1);
   hold on;
-  lrange=[min(dataSeries(:,2)),max(dataSeries(:,2))];
-  lrangeUpd= lrange + [-0.01,0.01].*(lrange(2)-lrange(1));
-  xlim([tStart,tEnd]);
-  ylim(lrangeUpd);
+  xlim([tStart,tEnd]);  
+
+  lrange=[min(dataSeries(:,2)),max(dataSeries(:,2))];  
+  if(abs(diff(lrange))>0)
+    lrangeUpd= lrange + [-0.01,0.01].*(lrange(2)-lrange(1));
+    ylim(lrangeUpd);
+  end
   xlabel('Time (s)');
   ylabel('Length (mm)');
 

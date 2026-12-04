@@ -31,18 +31,27 @@ addpath(projectFolders.signals);
 % Configurations for often used functions
 %
 
-dateIdOverride                  = ['20261202'];
-
+dateIdOverride                  = ['20261209'];
 verbose     = 1;
 
 %
-% In-Situ exp at VUA:
+% Update during the experiment
 %
-isTwitchCommandAvailable=0;
-useSmallerLengths = 1;
-muscleName  ='GL';%'EDL';
-temperatureC= 37.0;% 22;
+lengthFpeAtHalfFoMM  = 3; %The stretch from 0mm at which the specimen
+                          %develops 1/2 Fo.
 
+%
+% Update during the experiment
+%
+isTwitchCommandAvailable = 0;
+muscleName               = 'EDL';
+temperatureC             = 22; %22'C or 37'C
+durationRecoveryS        = 120;
+recoveryAmplitudeMM      = 1;
+
+assert(abs(temperatureC-22)<eps,...
+  ['Check: are you sure the bath is not 22C? This change affects the ',...
+   'time for fused tetanus and shortening velocities.']);
 %
 % In-vitro exp at US
 %
@@ -58,8 +67,7 @@ sampleFrequencyRecovery=100;
 sampleFrequencyTwitch = 4000; %2026/05/22: Twitches must be 0.25 ms, and so, 
                               %            a higher sample rate is needed
                               %            to record these signals
-durationRecoveryS=30;
-amplitudeMM      = 1;
+
                  
 %
 % Generate configuration structs
@@ -77,10 +85,14 @@ configTetanus  = getPropertiesTetanus610A(configMuscle,...
                                           configTiming,verbose);
 configTwitch   = getPropertiesTwitch610A( configTiming,verbose);
 configRecovery = getPropertiesRecovery610A(durationRecoveryS,...
-                                           amplitudeMM,verbose);
+                                           recoveryAmplitudeMM,verbose);
 configRelax = getPropertiesPassiveForceRelaxation610A(verbose);
 
 configPositioning = getPropertiesPositioning610A(verbose);
+
+configProbe = getPropertiesProbe610A(lengthFpeAtHalfFoMM,verbose);
+
+configPlateau = getPropertiesPlateau610A(verbose);
 
 %
 % Sequence settings
@@ -126,6 +138,7 @@ flag_degradationProtocol      =0;
 flag_FLRProtocol              =0;
 flag_rampImpededanceProtocol  =0;
 
+flag_preScreeningProtocol     = 1;
 flag_preInjuryProtocol        = 1;
 flag_injuryRampProtocol       = 1;
 flag_postInjuryProtocol       = 1;
@@ -908,6 +921,49 @@ if(flag_rampImpededanceProtocol==1)
 end
 
 
+if(flag_preScreeningProtocol==1)
+
+% 1. Set to 0.1 N and apply sinusoids to bring muscle to its nominal length
+% 2. 1 mm sinusoid. 
+% 3. If forces < 1N ?  1.5 mm sinusoid
+% 4. If forces < 1N ? 2.0 mm sinusoid
+% 5. Plateau
+% 6. Move to Lo
+% 7. Note gauge length
+% 8. Measure Fo: 0.2 s fused tetanus
+% 9. Use ramp trials to measure lengthAtFpeHalfFoMM
+% 10. Set lengthAtFpeHalfFoMM
+% 11. Generate protocol
+% 12. Upload it and run it.
+
+  screeningConfig.muscle      = configMuscle;
+  screeningConfig.timing      = configTiming;
+  screeningConfig.recovery    = configRecovery;
+  screeningConfig.tetanus     = configTetanus;
+  screeningConfig.twitch      = configTwitch;
+  screeningConfig.positioning = configPositioning;
+  screeningConfig.relax       = configRelax;
+  screeningConfig.isometric.lengths = [0];
+  screeningConfig.plateau = configPlateau;
+
+  screeningConfig.recovery.amplitudeScaling=[1,1.5,2];
+
+  sequenceName = 'screening';
+  sequenceId   = 0;
+  
+  [trialId, expFoldersUpd] = ...
+    constructScreeningExperiment610A(...
+                          dateId,...
+                          trialId,...
+                          sequenceId,...
+                          sequenceName,...                   
+                          auroraConfig,...
+                          screeningConfig,...
+                          expFolders,...
+                          projectFolders);
+    sequenceId=sequenceId+1;
+
+end
 
 if(flag_preInjuryProtocol==1)
 
@@ -918,10 +974,11 @@ if(flag_preInjuryProtocol==1)
   prePostConfig.twitch      = configTwitch;
   prePostConfig.positioning = configPositioning;
   prePostConfig.relax       = configRelax;
+  prePostConfig.probe       = configProbe;
   
-  prePostConfig.passive.ramp.velocity = [0.01,0.33,1].*configMuscle.vceMaxMMPS*0.5; 
+  prePostConfig.passive.ramp.velocity = [0.01,0.33,1].*(configMuscle.vceMaxMMPS*0.5); 
   prePostConfig.passive.ramp.waitTime = 1;
-  prePostConfig.passive.ramp.length   = [3,3,3];  
+  prePostConfig.passive.ramp.length   = [1,1,1].*lengthFpeAtHalfFoMM;  
 
   durationRamp      = prePostConfig.passive.ramp.length ...
                      ./ prePostConfig.passive.ramp.velocity;
@@ -936,10 +993,7 @@ if(flag_preInjuryProtocol==1)
   prePostConfig.passive.ramp.isActive = zeros(size(prePostConfig.passive.ramp.length));
   
   prePostConfig.passive.impedance.waitTime = 1;
-  prePostConfig.passive.impedance.length = [2,4];
-  if(useSmallerLengths==1)
-    prePostConfig.passive.impedance.length = [1,3];
-  end
+  prePostConfig.passive.impedance.length = [0.5,1].*lengthFpeAtHalfFoMM;
   prePostConfig.passive.impedance.stochasticWaveIndex=2;
   prePostConfig.passive.impedance.amplitude=perturbationLengthMM;  
 
@@ -952,14 +1006,14 @@ if(flag_preInjuryProtocol==1)
   prePostConfig.passive.impedance.sine.cycles = 10;
 
   %Isometric
-  prePostConfig.isometric.lengths = [-3,2,4];
-  if(useSmallerLengths==1)
-    prePostConfig.isometric.lengths = [-3,1,3];    
-  end
+  prePostConfig.isometric.lengths = [-3,1,3];    
+
 
   %Active ramp
-  prePostConfig.activeRamp.lengths = [1,-1;-1,1];
-  prePostConfig.activeRamp.velocity= [-1;1].*(configMuscle.vceMaxMMPS*0.5);
+  prePostConfig.activeRamp.lengths = [1,-1;...
+                                      1,-1;...
+                                     -1, 1];
+  prePostConfig.activeRamp.velocity= [-0.5;-0.25;0.5].*(configMuscle.vceMaxMMPS);
 
   %Active impedance
   prePostConfig.active.impedance.waitTime = 1;
@@ -967,9 +1021,7 @@ if(flag_preInjuryProtocol==1)
   prePostConfig.active.impedance.stochasticWaveIndex=1;
   prePostConfig.active.impedance.amplitude=perturbationLengthMM;  
 
-  prePostConfig.plateau.ramp.waitTime       = 1;
-  prePostConfig.plateau.ramp.lengths        = [-3:1:3]';
-  prePostConfig.plateau.ramp.duration       = 1;
+  prePostConfig.plateau = configPlateau;
   
   sequenceName = 'preInjury';
 
@@ -1018,10 +1070,8 @@ if(flag_injuryRampProtocol==1)
   
   rampConfig.ramp.velocity = configMuscle.vceMaxMMPS*0.5; 
   rampConfig.ramp.waitTime = 1;
-  rampConfig.ramp.length   = [5,7,9];  
-  if(useSmallerLengths==1)
-    rampConfig.ramp.length   = [3,5,7];  
-  end
+  rampConfig.ramp.length   = [3,5,7,9];  
+
   rampConfig.ramp.duration = rampConfig.ramp.length ./ rampConfig.ramp.velocity;
   rampConfig.ramp.duration = ...
     roundTimeToNearestSampleTime(rampConfig.ramp.duration,auroraConfig.default);
@@ -1030,9 +1080,7 @@ if(flag_injuryRampProtocol==1)
   
 
   %Probe trial settings
-  rampConfig.probe.velocity = 1;
-  rampConfig.probe.waitTime = 1;
-  rampConfig.probe.passiveLength = 3;
+  rampConfig.probe = configProbe;
 
 
   [trialId, alFolders] = ...

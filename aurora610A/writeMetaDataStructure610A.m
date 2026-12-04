@@ -13,7 +13,10 @@ jsonMetaData = getTrialMetaDataStruct610A(...
 jsonMetaData.segments = segmentMetaDataArray;
 jsonMetaData.experiment.title = experimentTitle;
 jsonMetaData.experiment.manually_measured_temperature_C ...
+  = nan;
+jsonMetaData.experiment.expected_temperature_C ...
   = expConfig.muscle.temperatureC;
+
 jsonMetaData.experiment.tags = experimentTags;
 
 jsonMetaDataEncoded = jsonencode(jsonMetaData);

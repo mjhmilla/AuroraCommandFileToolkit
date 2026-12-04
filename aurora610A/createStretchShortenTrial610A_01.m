@@ -231,13 +231,21 @@ if(expConfig.ramp.isActive==1)
     sprintf('Active Ramp: 0-%1.1f-0%s',...
             expConfig.ramp.length,...
             auroraConfig.defaultLengthUnit);
-  experimentTags = {'injury'};
+  if(expConfig.ramp.length > 0)
+    experimentTags = {'active-stretch-shorten'};
+  else
+    experimentTags = {'active-shorten-stretch'};
+  end
 else
   experimentTitle = ...
     sprintf('Passive Ramp: 0-%1.1f-0%s',...
             expConfig.ramp.length,...
             auroraConfig.defaultLengthUnit);
-  experimentTags = {'injury'};
+  if(expConfig.ramp.length > 0)  
+    experimentTags = {'passive-stretch-shorten'};
+  else
+    experimentTags = {'passive-shorten-stretch'};
+  end
 end      
 
 
