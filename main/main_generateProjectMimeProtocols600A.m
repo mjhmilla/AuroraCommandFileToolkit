@@ -9,11 +9,16 @@ clear all;
 rootDir        = getRootProjectDirectory('AuroraCommandFileToolkit');
 projectFolders = getProjectFolders(rootDir);
 
-addpath(projectFolders.aurora);
-addpath(projectFolders.aurora600A);
+
 addpath(projectFolders.postprocessing);
 addpath(projectFolders.common);
 addpath(projectFolders.signals);
+addpath(projectFolders.aurora600A);
+addpath(projectFolders.experiments600A);
+addpath(projectFolders.impedance600A);
+addpath(projectFolders.metaData600A);
+addpath(projectFolders.trials600A);
+
 
 %%
 % Script configuration

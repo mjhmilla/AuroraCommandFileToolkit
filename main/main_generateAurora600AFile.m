@@ -7,9 +7,9 @@ close all;
 clear all;
 
 rootDir        = getRootProjectDirectory('AuroraCommandFileToolkit');
-projectFolders = getProjectFolders(rootDir);
+projectFolders = getProjectFolders600A(rootDir);
 
-addpath(projectFolders.aurora);
+addpath(projectFolders.aurora600A);
 addpath(projectFolders.postprocessing);
 
 %%

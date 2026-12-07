@@ -18,14 +18,18 @@ fprintf('\n Update all other functions to use this format and reduce the boiler 
 
 
 rootDir        = getRootProjectDirectory('AuroraCommandFileToolkit');
-projectFolders = getProjectFolders(rootDir);
+projectFolders = getProjectFolders610A(rootDir);
 
-addpath(projectFolders.aurora);
-addpath(projectFolders.aurora610A);
 addpath(projectFolders.postprocessing);
 addpath(projectFolders.common);
-addpath(projectFolders.experiments);
 addpath(projectFolders.signals);
+addpath(projectFolders.aurora610A);
+addpath(projectFolders.metaData610A);
+addpath(projectFolders.experiments610A);
+addpath(projectFolders.properties610A);
+addpath(projectFolders.trials610A);
+addpath(projectFolders.block610A);
+addpath(projectFolders.impedance610A);
 
 %
 % Configurations for often used functions
@@ -132,11 +136,11 @@ auroraConfig.twitch = getDefaultAuroraConfiguration610A(...
 % Configure the experiment
 %%
 
-flag_plateauSearchProtocol    =0;
+flag_plateauSearchProtocol    =0; 
 flag_forceFrequencyProtocol   =0;
 flag_degradationProtocol      =0;
-flag_FLRProtocol              =0;
-flag_rampImpededanceProtocol  =0;
+flag_FLRProtocol              =0; %Needs to be updated
+flag_rampImpededanceProtocol  =0; %Needs to be updated
 
 flag_preScreeningProtocol     = 1;
 flag_preInjuryProtocol        = 1;
@@ -551,25 +555,33 @@ if(flag_plateauSearchProtocol==1)
   plateauConfig.muscle = configMuscle;
   plateauConfig.timing = configTiming;
   plateauConfig.twitch = configTwitch;
-  plateauConfig.relax = configRelax;
+  plateauConfig.tetanus= configTetanus;
+  plateauConfig.relax  = configRelax;
+  plateauConfig.positioning = configPositioning;
 
-  plateauConfig.ramp.waitTime       = 1;
-  plateauConfig.ramp.lengths        = [-3:1:3]';
-  plateauConfig.ramp.duration       = 5;
-  
+  plateauConfig.plateau.ramp.waitTime       = 1;
+  plateauConfig.plateau.ramp.lengths        = [-3:1:3]';
+  plateauConfig.plateau.ramp.duration       = 5;
+  startEndLength = 0;
+
   trialIdStart=trialId;
   flag_isASequence=0;
-  
-  trialId = createPlateauSearchTrial610A(...
-                        [],...
-                        dateId,...
+  jsonSequenceMetaData=[];
+
+  trialFileNameNoExt  = ...
+  getTrialName('',trialId,'plateauSearch',startEndLength,...
+               auroraConfig.default.defaultLengthUnit, dateId,'');  
+
+  [trialId,jsonSequenceMetaData] = createPlateauSearchTrial610A_02(...
+                        startEndLength,...
+                        trialFileNameNoExt,...
                         trialId,...
-                        sequenceId,...
                         auroraConfig,...
                         plateauConfig,...
                         expFolders,...
                         projectFolders,...
-                        flag_isASequence);  
+                        flag_isASequence,...
+                        jsonSequenceMetaData);  
 
   sequenceId=sequenceId+1;
 
@@ -582,9 +594,10 @@ if(flag_forceFrequencyProtocol==1)
   end
 
   ffrConfig.muscle    = configMuscle;
-  ffrConfig.timing     = configTiming;
+  ffrConfig.timing    = configTiming;
   ffrConfig.tetanus   = configTetanus;
   ffrConfig.recovery  = configRecovery;
+  ffrConfig.positioning=configPositioning;
 
   %Make sure the duty cycle less than 50% (for no apparent reason)
   assert(configTetanus.pulseWidth*0.001 ...
@@ -600,15 +613,18 @@ if(flag_forceFrequencyProtocol==1)
   ffrConfig.waitTime       =1;
 
   flag_isASequence=0; 
+  startEndLength=0;
 
-  trialId = createForceFrequencyTrials610A(...
+  trialId = constructForceFrequencyExperiment610A(...
+                      startEndLength,...
                       dateId,...
                       trialId,...                      
                       sequenceId,...
                       auroraConfig,...
                       ffrConfig,...   
                       expFolders,...
-                      projectFolders);
+                      projectFolders,...
+                      flag_isASequence);
 
   sequenceId=sequenceId+1;
 end
@@ -622,20 +638,23 @@ if(flag_degradationProtocol==1)
   degradationConfig.timing    = configTiming;
   degradationConfig.recovery  = configRecovery;
   degradationConfig.tetanus   = configTetanus;
+  degradationConfig.positioning=configPositioning;
 
   degradationConfig.exp.numberOfTrials      = [10,10];
   degradationConfig.exp.stimulationDuration = [1,0.25];
 
-  
-
+  startEndLength=0;
+  flag_isASequence=1;
   [trialId,degradationFolders]= constructDegradationExperiment610A(...
+                                  startEndLength,...
                                   dateId,...
                                   trialId,...
                                   sequenceId,...
                                   auroraConfig,...                                  
                                   degradationConfig,...
                                   expFolders,...
-                                  projectFolders);   
+                                  projectFolders,...
+                                  flag_isASequence);   
   sequenceId=sequenceId+1;
 
 
@@ -661,7 +680,10 @@ end
 if(flag_impedanceCalibrationProtocol==1)
 
 
-  settingsImpedanceCalibration.timing = configTiming;
+  settingsImpedanceCalibration.timing       = configTiming;
+  settingsImpedanceCalibration.positioning  = configPositioning;
+  settingsImpedanceCalibration.muscle       = configMuscle;
+
 
   settingsImpedanceCalibration.amplitudeMM = 4; %peak-to-peak 
   settingsImpedanceCalibration.amplitudeN  = 0.1;
@@ -677,13 +699,17 @@ if(flag_impedanceCalibrationProtocol==1)
   settingsImpedanceCalibration.perturbation.amplitudeMM = ...
       settingsImpedanceCalibration.amplitudeMM;
 
+  startEndLength=0;
+  flag_isASequence=1;
 
-  success= createCalibrationImpedanceTrial610A(...                    
+  success= createCalibrationImpedanceTrial610A(...     
+                    startEndLength,...
                     dateId,...                      
                     auroraConfig.default,...
                     settingsImpedanceCalibration,...                    
                     expFolders,...
-                    plotConfig);
+                    plotConfig,...
+                    flag_isASequence);
   sequenceId=sequenceId+1;
 
 
@@ -698,11 +724,6 @@ if(flag_FLRProtocol==1)
   flrConfig.recovery  = configRecovery;
   flrConfig.tetanus   = configTetanus;
   flrConfig.timing    = configTiming;
-
-  %flrConfig.waitTime = 1;  
-  %flrConfig.stopWaitTime = 5;
-  %flrConfig.temperature = muscleTemperature;
-
   
   flrConfig.ramp.velocity = 1; 
   flrConfig.ramp.waitTime = 1;
@@ -710,27 +731,7 @@ if(flag_FLRProtocol==1)
   flrConfig.ramp.duration = abs(flrConfig.ramp.length./flrConfig.ramp.velocity);
   flrConfig.ramp.duration = max(flrConfig.ramp.duration,0.1);
 
-  %Activations settings
-  %flrConfig.tetanus = config
-  %flrConfig.tetanus.waitTime       = 5;
-  %flrConfig.tetanus.initialDelay   = 0;
-  %flrConfig.tetanus.pulseFrequency = pulseFrequency;
-  %flrConfig.tetanus.pulseWidth     = configTetanus.pulseWidth;
-  %flrConfig.tetanus.durationExtension = 0.5;
-  %flrConfig.tetanus.duration       = ;
 
- 
-  %This is the relaxation sine wave between trials
-  %flrConfig.sineWave.waitTime  = 10;
-  %flrConfig.sineWave.frequency = 1;
-  %flrConfig.sineWave.amplitude = sineWaveRecoveryAmplitude;
-  %flrConfig.sineWave.cycles    = ...
-  %flrConfig.sineWave.frequency*sineWaveRecoveryDurationS;
-  %flrConfig.sineWave.sampleFrequency = 100;
-  %flrConfig.muscleName  =muscleName;
-  %flrConfig.unitSystem  =unitSystem;
-  %flrConfig.lceOptMM    =lceOptMM;
-  %flrConfig.vceMaxLPS   =vceMaxLPS;
 
   [trialId, flrFolders]= constructForceLengthRelationshipExperiment610A(...
                           dateId,...
