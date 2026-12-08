@@ -1,10 +1,10 @@
-function success  = generateSequenceFile(protocolFolderPath,settings)
+function success  = generateSequenceFile610A(protocolFolderPath,settings)
 
 success=0;
 
 protocolDirContents = dir(protocolFolderPath);
 
-fid = fopen(fullfile(protocolFolderPath,settings.sequenceFileName),'w');
+fid = fopen(fullfile(protocolFolderPath,settings.fileName),'w');
 
 fprintf(fid,'DMCv5 Sequence File\n');
 fprintf(fid,'Base File:  %s\n',settings.baseFile);
@@ -16,7 +16,7 @@ for i=1:1:length(protocolDirContents)
     if(contains(protocolDirContents(i).name,'.dpf'))
       fileCounter=fileCounter+1;
 
-      fullFilePath = [settings.expProtocolFolderName,...
+      fullFilePath = [settings.pathToProtocolFolder,...
                       protocolDirContents(i).name];
 
       fileMarker = num2str(fileCounter);

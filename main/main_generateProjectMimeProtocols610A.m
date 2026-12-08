@@ -36,8 +36,8 @@ addpath(projectFolders.impedance610A);
 %
 
 dateIdOverride                  = ['20261209'];
-verbose     = 1;
-
+verbose                         = 1;
+isExpComputerRunningWindows     = 1;
 %
 % Update during the experiment
 %
@@ -72,6 +72,8 @@ sampleFrequencyTwitch = 4000; %2026/05/22: Twitches must be 0.25 ms, and so,
                               %            a higher sample rate is needed
                               %            to record these signals
 
+experimentComputerFolder=...
+  'C:\Users\Administrator.ASI601A-AHQNPTB\Desktop\skeletal_muscle\';
                  
 %
 % Generate configuration structs
@@ -98,11 +100,8 @@ configProbe = getPropertiesProbe610A(lengthFpeAtHalfFoMM,verbose);
 
 configPlateau = getPropertiesPlateau610A(verbose);
 
-%
-% Sequence settings
-%
-experimentComputerFolder=...
-  'C:\Users\Administrator.ASI601A-AHQNPTB\Desktop\skeletal_muscle\';
+configSequence = getConfigurationSequence610A(experimentComputerFolder,...
+                                        isExpComputerRunningWindows);
 
 
 %
@@ -142,7 +141,7 @@ flag_degradationProtocol      =0;
 flag_FLRProtocol              =0; %Needs to be updated
 flag_rampImpededanceProtocol  =0; %Needs to be updated
 
-flag_preScreeningProtocol     = 1;
+flag_preScreeningProtocol     = 0;
 flag_preInjuryProtocol        = 1;
 flag_injuryRampProtocol       = 1;
 flag_postInjuryProtocol       = 1;
@@ -522,6 +521,9 @@ end
 
 protocolDir     = fullfile(codeDir,protocolFolderName); 
 protocolLocalDir= fullfile([dateId,'_610A'],protocolFolderName);
+%protocolLocalDirWindows = strrep(protocolLocalDir,'/','\');
+
+
 if(~exist(protocolDir,'dir'))
   mkdir(protocolDir);
 end
@@ -657,21 +659,21 @@ if(flag_degradationProtocol==1)
                                   flag_isASequence);   
   sequenceId=sequenceId+1;
 
+  [protocolPath,sequenceNameNoExt] = ...
+    fileparts(degradationFolders.protocolFolderName);
 
-  [protocolPath,sequenceName] = fileparts(degradationFolders.protocolFolderName);
-  protocolLocalDirWindows = strrep(protocolLocalDir,'/','\');
+  outputBaseFileName          = [dateId,'_degradation_610A'];
 
-  degradationSequenceSettings.sequenceFileName = [sequenceName,'.dsf'];
-  degradationSequenceSettings.baseFile = [dateId,'_degradation_610A'];
-  degradationSequenceSettings.isTimed = 1;
-  degradationSequenceSettings.delayTime =0;
-  degradationSequenceSettings.repeats   =0;
-  degradationSequenceSettings.expProtocolFolderName = ...
-    [ experimentComputerFolder,...
-      protocolLocalDirWindows,...
-      '\',sequenceName,'\'];
+  degradationSequenceSettings = configSequence;
 
-  success=generateSequenceFile(...
+  degradationSequenceSettings = ...
+    updateSequenceSettingsAutoAdvanceNoRepeats610A(...
+                              sequenceNameNoExt,...
+                              protocolLocalDir,...
+                              outputBaseFileName,...
+                              degradationSequenceSettings);
+
+  success=generateSequenceFile610A(...
     fullfile(degradationFolders.rootFolderPath,...
              degradationFolders.protocolFolderName),...
     degradationSequenceSettings)  ;
@@ -756,7 +758,7 @@ if(flag_FLRProtocol==1)
       protocolLocalDirWindows,...
       '\',sequenceName,'\'];
 
-  success=generateSequenceFile(...
+  success=generateSequenceFile610A(...
             fullfile(flrFolders.rootFolderPath,...
                      flrFolders.protocolFolderName),...
                      flrSequenceSettings)  ;
@@ -784,8 +786,6 @@ if(flag_rampImpededanceProtocol==1)
       assert(0,'Error: unrecognized muscle name');
   end
 
-  %rampImpConfig.stopWaitTime = 5;
-  %rampImpConfig.temperature = muscleTemperature;
 
   rampImpConfig.ramp.waitTime = 1;
   rampImpConfig.ramp.length = [0];  
@@ -800,17 +800,6 @@ if(flag_rampImpededanceProtocol==1)
 
   %This is the relaxation sine wave between trials
 
-  %rampImpConfig.sineWave.waitTime  = 1;
-  %rampImpConfig.sineWave.frequency = 1;
-  %rampImpConfig.sineWave.amplitude = sineWaveRecoveryAmplitude;
-  %rampImpConfig.sineWave.cycles    = ...
-  %rampImpConfig.sineWave.frequency*sineWaveRecoveryDurationS;
-  %rampImpConfig.sineWave.sampleFrequency = 100;
-  %rampImpConfig.muscleName  =muscleName;
-  %rampImpConfig.unitSystem  =unitSystem;
-  %rampImpConfig.lceOptMM    =lceOptMM;
-  %rampImpConfig.vceMaxLPS   =vceMaxLPS;
-
   %This sine wave brings the passive force more quickly to a static
   %value
   rampImpConfig.sineWaveEqualization.waitTime  = 10;
@@ -818,13 +807,6 @@ if(flag_rampImpededanceProtocol==1)
   rampImpConfig.sineWaveEqualization.amplitude = 1;
   rampImpConfig.sineWaveEqualization.cycles    = ...
   rampImpConfig.sineWaveEqualization.frequency*5;
-
-  %rampImpConfig.tetanus.waitTime       = 1;
-  %rampImpConfig.tetanus.initialDelay   = 0;
-  %rampImpConfig.tetanus.pulseFrequency = pulseFrequency;
-  %rampImpConfig.tetanus.pulseWidth     = configTetanus.pulseWidth;
-  %rampImpConfig.tetanus.duration       = nan;
-  %rampImpConfig.tetanus.durationExtension = 0.5;
 
   rampImpConfig.stochasticWaves.waitTime                 = 5;
   rampImpConfig.stochasticWaves.timeToReachMaxActivation = ...
@@ -951,24 +933,24 @@ if(flag_preScreeningProtocol==1)
                           projectFolders);
     sequenceId=sequenceId+1;
 
-    [protocolPath,sequenceName] = ...
+    [protocolPath,sequenceNameNoExt] = ...
       fileparts(screeningFolders.protocolFolderName);
-    protocolLocalDirWindows = strrep(protocolLocalDir,'/','\');
   
-    screeningSequenceSettings.sequenceFileName = [sequenceName,'.dsf'];
-    screeningSequenceSettings.baseFile = ['screening_610A_',dateId];
-    screeningSequenceSettings.isTimed = 0;
-    screeningSequenceSettings.delayTime =0;
-    screeningSequenceSettings.repeats   =0;
-    screeningSequenceSettings.expProtocolFolderName = ...
-      [ experimentComputerFolder,...
-        protocolLocalDirWindows,...
-        '\',sequenceName,'\'];
+    outputBaseFileName = ['screening_610A_',dateId];    
   
-    success=generateSequenceFile(...
+    screeningSequenceSettings=configSequence;
+
+    screeningSequenceSettings = ...
+      updateSequenceSettingsManualAdvanceNoRepeats610A(...
+                                sequenceNameNoExt,...
+                                protocolLocalDir,...
+                                outputBaseFileName,...
+                                screeningSequenceSettings);
+
+    success=generateSequenceFile610A(...
       fullfile(screeningFolders.rootFolderPath,...
                screeningFolders.protocolFolderName),...
-      screeningSequenceSettings)  ;      
+               screeningSequenceSettings)  ;      
 
 end
 
@@ -1031,7 +1013,7 @@ if(flag_preInjuryProtocol==1)
   prePostConfig.plateau = configPlateau;
   
   prePostConfig.flag_addStartingProbe = 1;
-  prePostConfig.flag_addEndingProbe   = 1;
+  prePostConfig.flag_addEndingProbe   = 0;
   
 
   sequenceName = 'preInjury';
@@ -1049,23 +1031,23 @@ if(flag_preInjuryProtocol==1)
   sequenceId=sequenceId+1;
 
 
-  [protocolPath,sequenceName] = fileparts(preInjuryFolders.protocolFolderName);
-  protocolLocalDirWindows = strrep(protocolLocalDir,'/','\');
+  [protocolPath,sequenceNameNoExt] = ...
+    fileparts(preInjuryFolders.protocolFolderName);
 
-  preInjurySequenceSettings.sequenceFileName = [sequenceName,'.dsf'];
-  preInjurySequenceSettings.baseFile = ['preInjury_610A_',dateId];
-  preInjurySequenceSettings.isTimed = 1;
-  preInjurySequenceSettings.delayTime =0;
-  preInjurySequenceSettings.repeats   =0;
-  preInjurySequenceSettings.expProtocolFolderName = ...
-    [ experimentComputerFolder,...
-      protocolLocalDirWindows,...
-      '\',sequenceName,'\'];
+  outputBaseFileName = ['preInjury_610A_',dateId];  
+  preInjurySequenceSettings=configSequence;
+  
+  preInjurySequenceSettings = ...
+    updateSequenceSettingsAutoAdvanceNoRepeats610A(...
+                              sequenceNameNoExt,...
+                              protocolLocalDir,...
+                              outputBaseFileName,...
+                              preInjurySequenceSettings);  
 
-  success=generateSequenceFile(...
+  success=generateSequenceFile610A(...
     fullfile(preInjuryFolders.rootFolderPath,...
              preInjuryFolders.protocolFolderName),...
-    preInjurySequenceSettings)  ;  
+             preInjurySequenceSettings)  ;  
 
 end
 
@@ -1093,7 +1075,7 @@ if(flag_injuryRampProtocol==1)
   rampConfig.probe = configProbe;
 
 
-  alFolders = ...
+  rampInjuryFolders = ...
     constructActiveLengtheningInjuryExperiment610A_01(...
                               dateId,...
                               sequenceId,...
@@ -1103,27 +1085,26 @@ if(flag_injuryRampProtocol==1)
                               expFolders,...
                               projectFolders);  
 
-  [protocolPath,sequenceName] = fileparts(alFolders.protocolFolderName);
-  protocolLocalDirWindows = strrep(protocolLocalDir,'/','\');
+  [protocolPath,sequenceNameNoExt] = ...
+    fileparts(rampInjuryFolders.protocolFolderName);
 
-  alSequenceSettings.sequenceFileName = [sequenceName,'.dsf'];
-  alSequenceSettings.baseFile = ['rampInjury_610A_',dateId];
-  alSequenceSettings.isTimed = 0;
-  alSequenceSettings.delayTime =0;
-  alSequenceSettings.repeats   =0;
-  alSequenceSettings.expProtocolFolderName = ...
-    [ experimentComputerFolder,...
-      protocolLocalDirWindows,...
-      '\',sequenceName,'\'];
+  outputBaseFileName = ['rampInjury_610A_',dateId];  
+  
+  rampInjurySequenceSettings=configSequence;
+  
+  rampInjurySequenceSettings = ...
+    updateSequenceSettingsManualAdvanceNoRepeats610A(...
+                              sequenceNameNoExt,...
+                              protocolLocalDir,...
+                              outputBaseFileName,...
+                              rampInjurySequenceSettings);  
 
-  success=generateSequenceFile(...
-            fullfile(alFolders.rootFolderPath,...
-                     alFolders.protocolFolderName),...
-                     alSequenceSettings)  ;
+  success=generateSequenceFile610A(...
+    fullfile(rampInjuryFolders.rootFolderPath,...
+             rampInjuryFolders.protocolFolderName),...
+             rampInjurySequenceSettings)  ;  
 
   sequenceId=sequenceId+1;
-
-
 
 end
 
@@ -1131,7 +1112,7 @@ end
 
 if(flag_postInjuryProtocol==1)
 
-  prePostConfig.flag_addStartingProbe = 1;
+  prePostConfig.flag_addStartingProbe = 0;
   prePostConfig.flag_addEndingProbe   = 1;
   
 
@@ -1150,23 +1131,24 @@ if(flag_postInjuryProtocol==1)
   sequenceId=sequenceId+1;
 
 
-  [protocolPath,sequenceName] = fileparts(postInjuryFolders.protocolFolderName);
-  protocolLocalDirWindows = strrep(protocolLocalDir,'/','\');
+  [protocolPath,sequenceNameNoExt] = ...
+    fileparts(postInjuryFolders.protocolFolderName);
 
-  postInjurySequenceSettings.sequenceFileName = [sequenceName,'.dsf'];
-  postInjurySequenceSettings.baseFile = ['postInjury_610A_',dateId];
-  postInjurySequenceSettings.isTimed = 1;
-  postInjurySequenceSettings.delayTime =0;
-  postInjurySequenceSettings.repeats   =0;
-  postInjurySequenceSettings.expProtocolFolderName = ...
-    [ experimentComputerFolder,...
-      protocolLocalDirWindows,...
-      '\',sequenceName,'\'];
+  outputBaseFileName = ['postInjury_610A_',dateId];  
 
-  success=generateSequenceFile(...
+  postInjurySequenceSettings=configSequence;
+  
+  postInjurySequenceSettings = ...
+    updateSequenceSettingsAutoAdvanceNoRepeats610A(...
+                              sequenceNameNoExt,...
+                              protocolLocalDir,...
+                              outputBaseFileName,...
+                              postInjurySequenceSettings);  
+
+  success=generateSequenceFile610A(...
     fullfile(postInjuryFolders.rootFolderPath,...
              postInjuryFolders.protocolFolderName),...
-    postInjurySequenceSettings)  ;  
+              postInjurySequenceSettings)  ;    
 
 end
 
@@ -1193,22 +1175,8 @@ if(flag_ruptureProtocol == 1)
                           projectFolders);
     sequenceId=sequenceId+1;
 
-    [protocolPath,sequenceName] = ...
-      fileparts(ruptureFolders.protocolFolderName);
-    protocolLocalDirWindows = strrep(protocolLocalDir,'/','\');
-  
-    ruptureSequenceSettings.sequenceFileName = [sequenceName,'.dsf'];
-    ruptureSequenceSettings.baseFile = ['rupture_610A_',dateId];
-    ruptureSequenceSettings.isTimed = 0;
-    ruptureSequenceSettings.delayTime =0;
-    ruptureSequenceSettings.repeats   =0;
-    ruptureSequenceSettings.expProtocolFolderName = ...
-      [ experimentComputerFolder,...
-        protocolLocalDirWindows,...
-        '\',sequenceName,'\'];
-  
-    success=generateSequenceFile(...
-      fullfile(ruptureFolders.rootFolderPath,...
-               ruptureFolders.protocolFolderName),...
-      ruptureSequenceSettings)  ;  
+    %This cannot be run as a sequence because, by necessity, the 
+    %trials do not start and end at the same length. When such a 
+    %trial is run as a sequence (even a manually advanced one) the 
+    %Aurora 1200A returns to 0mm between trials and causes problems.
 end

@@ -42,7 +42,7 @@ flag_printMetaDataToFile    = 1;
 
 numberOfSegments = 1 ...
                  + length(stochasticWaveSet) ...
-                 + length(expConfig.impedance.sine.frequencyHz) ...
+                 + length(expConfig.passive.impedance.sine.frequencyHz) ...
                  + 1;
 
 mdfn = getMetaDataFieldNames610A(auroraConfig);
@@ -92,34 +92,34 @@ assert(abs(endTimeError)<1e-3,...
 % Apply a series of sine waves to make high resolution measurements of 
 % gain and phase
 %%
-waitTime = expConfig.impedance.waitTime;
+waitTime = expConfig.passive.impedance.waitTime;
 if(abs(nominalLength) > 1e-6)
   waitTime = expConfig.positioning.recoveryWaitTime;
 end
 
-for idxSine=1:1:length(expConfig.impedance.sine.frequencyHz)
+for idxSine=1:1:length(expConfig.passive.impedance.sine.frequencyHz)
 
   if(idxSine > 1)
-    waitTime = expConfig.impedance.waitTime;
+    waitTime = expConfig.passive.impedance.waitTime;
   end
 
   lengthSineOptions = getCommandFunctionOptions610A(...
                         'Sine Wave','Length Out',auroraConfig);
   
-  frequencyHz = expConfig.impedance.sine.frequencyHz(idxSine);
+  frequencyHz = expConfig.passive.impedance.sine.frequencyHz(idxSine);
   period = 1/frequencyHz;
   period = round(period*auroraConfig.analogToDigitalSampleRateHz) ...
            /auroraConfig.analogToDigitalSampleRateHz;
   frequencyHz = 1/period;
 
-  sineCycles=expConfig.impedance.sine.cycles;
+  sineCycles=expConfig.passive.impedance.sine.cycles;
   sineDuration = period*sineCycles;
   if(sineDuration < 1.0)
     sineCycles = round(frequencyHz);
   end
 
   lengthSineOptions(1).value = frequencyHz;
-  lengthSineOptions(2).value = expConfig.impedance.sine.amplitude;
+  lengthSineOptions(2).value = expConfig.passive.impedance.sine.amplitude;
   lengthSineOptions(3).value = sineCycles;
   
   sineTime   = lengthSineOptions(3).value/lengthSineOptions(1).value;
@@ -195,7 +195,7 @@ for i=1:1:length(stochasticWaveSet)
     singleWaveDuration = (stochasticWaveSet(i).config.points...
                          /stochasticWaveSet(i).config.frequencyHz);
 
-    waveWaitTime  = expConfig.impedance.waitTime;  
+    waveWaitTime  = expConfig.passive.impedance.waitTime;  
     if(i==1)
       waveWaitTime = expConfig.positioning.recoveryWaitTime;
     end
@@ -205,7 +205,7 @@ for i=1:1:length(stochasticWaveSet)
     endTime   = startTime+singleWaveDuration;
 
     scaleAmp = 1;
-    targetAmplitude = expConfig.impedance.amplitude;
+    targetAmplitude = expConfig.passive.impedance.amplitude;
     defaultAmplitude = max(stochasticWaveSet(i).config.magnitudeRange);
 
     scaleAmp = targetAmplitude/defaultAmplitude;
@@ -301,14 +301,14 @@ lengthRampOptions(1).value = startEndLength;
 lengthRampOptions(2).value = positioningDuration;
 
 startTime = programMetaData.nextStartTime ...
-            + expConfig.impedance.waitTime;
+            + expConfig.passive.impedance.waitTime;
 endTime   = startTime + positioningDuration;
 
 
 [programMetaData,fcnMetaData] ...
     = writeControlFunction610A_01(...
             fid,...
-            expConfig.impedance.waitTime,...
+            expConfig.passive.impedance.waitTime,...
             'Ramp',...
             lengthRampOptions,...
             auroraConfig,...

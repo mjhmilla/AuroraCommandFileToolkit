@@ -122,7 +122,7 @@ for i=1:1:length(stochasticWaveSet)
     singleWaveDuration = (stochasticWaveSet(i).config.points...
                          /stochasticWaveSet(i).config.frequencyHz);
 
-    waveWaitTime  = expConfig.impedance.waitTime;   
+    waveWaitTime  = expConfig.active.impedance.waitTime;   
     if(i==1)
       waveWaitTime = expConfig.positioning.recoveryWaitTime;
     end
@@ -132,7 +132,7 @@ for i=1:1:length(stochasticWaveSet)
     endTime   = startTime+singleWaveDuration;
 
     scaleAmp = 1;
-    targetAmplitude = expConfig.impedance.amplitude;
+    targetAmplitude = expConfig.active.impedance.amplitude;
     defaultAmplitude = max(stochasticWaveSet(i).config.magnitudeRange);
 
     scaleAmp = targetAmplitude/defaultAmplitude;
@@ -300,7 +300,7 @@ for i=1:1:length(stochasticWaveSet)
     endTime   = startTime+singleWaveDuration;
 
     scaleAmp = 1;
-    targetAmplitude = expConfig.impedance.amplitude;
+    targetAmplitude = expConfig.active.impedance.amplitude;
     defaultAmplitude = max(stochasticWaveSet(i).config.magnitudeRange);
 
     scaleAmp = targetAmplitude/defaultAmplitude;
